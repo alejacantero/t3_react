@@ -54,25 +54,40 @@ const buildTheme = (mode) => {
   });
 };
 
-/* ---------- Autenticación DEMO (localStorage). Cámbiala por tu API ---------- */
-// El admin se define desde la consola del navegador (ver instrucciones). Esta es la cuenta por defecto.
-const DEFAULT_ADMIN = { email: 'admin@navajaazul.com', password: 'Admin123*', name: 'Administrador' };
-const getAdmin = () => ({ ...DEFAULT_ADMIN, ...read('barber-admin', {}) });
-const read = (k, fallback) => {
-  try { return JSON.parse(localStorage.getItem(k)) ?? fallback; } catch { return fallback; }
-};
+/* ---------- API (el backend Express vive en /api) ---------- */
+async function api(path, { method = 'POST', body } = {}) {
+  const res = await fetch(`/api${path}`, {
+    method,
+    credentials: 'same-origin', // envía la cookie de sesión
+    headers: body ? { 'Content-Type': 'application/json' } : undefined,
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Ocurrió un error. Intenta de nuevo.');
+  return data;
+}
+
+// El Navbar usa session.name, así que lo llenamos con el username
+const toSession = (u) => ({ ...u, name: u.username });
 
 const PROTECTED = ['user', 'admin'];
 
 export default function App() {
   const [mode, setMode] = useState(() => document.documentElement.dataset.theme || 'light');
   const theme = useMemo(() => buildTheme(mode), [mode]);
-  const [session, setSession] = useState(() => read('barber-session', null));
+  const [session, setSession] = useState(null);
   const [view, setView] = useState('home'); // home | login | register | recover | user | admin
   const [authRole, setAuthRole] = useState('user');
   const [notice, setNotice] = useState('');
   const mainRef = useRef(null);
   const firstRender = useRef(true);
+
+  // Al abrir la página, pregunta al servidor si ya hay una sesión activa (cookie)
+  useEffect(() => {
+    api('/auth/me', { method: 'GET' })
+      .then(({ user }) => setSession(toSession(user)))
+      .catch(() => setSession(null));
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = mode;
@@ -101,39 +116,26 @@ export default function App() {
     mainRef.current?.focus();
   }, [current]);
 
-  const handleLogin = ({ email, password, role }) => {
-    const mail = email.trim().toLowerCase();
-    let s;
-    if (role === 'admin') {
-      const admin = getAdmin();
-      if (mail !== admin.email.toLowerCase() || password !== admin.password) throw new Error('Credenciales de administrador incorrectas.');
-      s = { email: mail, role: 'admin', name: admin.name };
-    } else {
-      const u = read('barber-users', []).find((x) => x.email === mail && x.password === password);
-      if (!u) throw new Error('Correo o contraseña incorrectos.');
-      s = { email: mail, role: 'user', name: u.name };
-    }
-    localStorage.setItem('barber-session', JSON.stringify(s));
-    setSession(s);
+  const handleLogin = async ({ email, password, role }) => {
+    const { user } = await api('/auth/login', { body: { email, password, role } }); // lanza error si falla
+    setSession(toSession(user));
     setNotice('');
-    setView(s.role);
+    setView(user.role);
   };
 
-  // Solo crea clientes
-  const handleRegister = ({ name, email, password }) => {
-    const mail = email.trim().toLowerCase();
-    const users = read('barber-users', []);
-    if (users.some((u) => u.email === mail) || mail === getAdmin().email.toLowerCase()) throw new Error('Ya existe una cuenta con ese correo.');
-    localStorage.setItem('barber-users', JSON.stringify([...users, { name: name.trim(), email: mail, password }]));
+  // Solo crea clientes (el servidor fija el rol)
+  const handleRegister = async ({ name, email, password }) => {
+    await api('/auth/register', { body: { username: name, email, password } });
     setAuthRole('user');
     setNotice('Cuenta creada. Ya puedes iniciar sesión.');
     setView('login');
   };
 
-  const handleLogout = () => {
-    localStorage.removeItem('barber-session');
-    setSession(null);
-    setView('home');
+  const handleLogout = async () => {
+    try { await api('/auth/logout'); } finally {
+      setSession(null);
+      setView('home');
+    }
   };
 
   return (

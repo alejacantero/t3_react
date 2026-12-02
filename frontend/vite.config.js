@@ -3,11 +3,18 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// En desarrollo y en "preview", /api se redirige al backend Express (puerto 4000)
+const apiProxy = { '/api': { target: 'http://localhost:4000', changeOrigin: true } }
+
 export default defineConfig({
+  server: { proxy: apiProxy },
+  preview: { proxy: apiProxy },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      // El service worker nunca debe responder /api con el index.html
+      workbox: { navigateFallbackDenylist: [/^\/api\//] },
       manifest: {
         name: 'Navaja Azul',
         short_name: 'Navaja Azul',

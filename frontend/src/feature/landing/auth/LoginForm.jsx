@@ -6,18 +6,28 @@ export default function LoginForm({ role, onRoleChange, notice, onSubmit, go }) 
   const [form, setForm] = useState({ email: '', password: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [loading, setLoading] = useState(false);
   const isAdmin = role === 'admin';
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const next = {};
     if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Escribe un correo válido, por ejemplo nombre@correo.com.';
     if (!form.password) next.password = 'Escribe tu contraseña.';
+    else if (form.password.length < 8) next.password = 'La contraseña debe tener al menos 8 caracteres.';
     setErrors(next);
     setServerError('');
     if (Object.keys(next).length) return;
-    try { onSubmit({ ...form, role }); } catch (err) { setServerError(err.message); }
+
+    setLoading(true);
+    try {
+      await onSubmit({ ...form, role });
+    } catch (err) {
+      setServerError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -34,8 +44,9 @@ export default function LoginForm({ role, onRoleChange, notice, onSubmit, go }) 
         <TextField id="login-password" label="Contraseña" type="password" autoComplete="current-password"
           fullWidth margin="normal" value={form.password} onChange={set('password')} error={!!errors.password} helperText={errors.password} />
         {serverError && <Alert severity="error" sx={{ mt: 1 }}>{serverError}</Alert>}
-        <Button type="submit" fullWidth size="large" variant="contained" color={isAdmin ? 'secondary' : 'primary'} sx={{ mt: 2 }}>
-          Entrar como {isAdmin ? 'administrador' : 'cliente'}
+        <Button type="submit" fullWidth size="large" variant="contained" color={isAdmin ? 'secondary' : 'primary'}
+          disabled={loading} aria-busy={loading} sx={{ mt: 2 }}>
+          {loading ? 'Entrando…' : `Entrar como ${isAdmin ? 'administrador' : 'cliente'}`}
         </Button>
       </Box>
 

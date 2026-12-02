@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   AppBar, Box, Button, Divider, Drawer, IconButton, List, ListItemButton,
   ListItemText, Stack, Toolbar, Tooltip, Typography,
@@ -7,6 +7,7 @@ import MenuIcon from '@mui/icons-material/Menu';
 import CloseIcon from '@mui/icons-material/Close';
 import ContentCutIcon from '@mui/icons-material/ContentCut';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
+import DownloadIcon from '@mui/icons-material/Download';
 import LightModeIcon from '@mui/icons-material/LightMode';
 
 const LINKS = [
@@ -17,6 +18,32 @@ const LINKS = [
 
 export default function Navbar({ view, session, mode, onToggleTheme, go, onLogout }) {
   const [open, setOpen] = useState(false);
+  const [installEvent, setInstallEvent] = useState(null); // evento de instalación de la PWA
+
+  useEffect(() => {
+    const onPrompt = (e) => { e.preventDefault(); setInstallEvent(e); };
+    const onInstalled = () => setInstallEvent(null);
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onPrompt);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  const install = async () => {
+    setOpen(false);
+    installEvent.prompt();
+    await installEvent.userChoice;
+    setInstallEvent(null);
+  };
+
+  // Solo aparece cuando el navegador permite instalar la app
+  const installBtn = installEvent && (
+    <Button variant="outlined" color="inherit" startIcon={<DownloadIcon />} onClick={install}>
+      Instalar app
+    </Button>
+  );
   const nav = (target) => () => { setOpen(false); go(target); };
 
   const themeLabel = mode === 'dark' ? 'Activar modo claro' : 'Activar modo oscuro';
@@ -59,6 +86,7 @@ export default function Navbar({ view, session, mode, onToggleTheme, go, onLogou
         </Box>
         <Stack direction="row" spacing={1} sx={{ alignItems: 'center', display: { xs: 'none', md: 'flex' } }}>
           {themeBtn}
+          {installBtn}
           {authActions}
         </Stack>
 
@@ -86,7 +114,7 @@ export default function Navbar({ view, session, mode, onToggleTheme, go, onLogou
           ))}
         </List>
         <Divider />
-        <Stack spacing={1.5} sx={{ p: 2 }}>{authActions}</Stack>
+        <Stack spacing={1.5} sx={{ p: 2 }}>{installBtn}{authActions}</Stack>
       </Drawer>
     </AppBar>
   );

@@ -6,19 +6,30 @@ export default function RegisterForm({ onSubmit, go }) {
   const [form, setForm] = useState({ name: '', email: '', password: '', confirm: '' });
   const [errors, setErrors] = useState({});
   const [serverError, setServerError] = useState('');
+  const [loading, setLoading] = useState(false);
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const next = {};
-    if (form.name.trim().length < 2) next.name = 'Escribe tu nombre completo.';
+    const name = form.name.trim();
+    if (name.length < 2 || name.length > 60) next.name = 'Escribe tu nombre (entre 2 y 60 caracteres).';
     if (!/^\S+@\S+\.\S+$/.test(form.email)) next.email = 'Escribe un correo válido, por ejemplo nombre@correo.com.';
     if (form.password.length < 8) next.password = 'La contraseña debe tener al menos 8 caracteres.';
+    else if (form.password.length > 72) next.password = 'La contraseña no puede tener más de 72 caracteres.';
     if (form.confirm !== form.password) next.confirm = 'Las contraseñas no coinciden.';
     setErrors(next);
     setServerError('');
     if (Object.keys(next).length) return;
-    try { onSubmit(form); } catch (err) { setServerError(err.message); }
+
+    setLoading(true);
+    try {
+      await onSubmit(form);
+    } catch (err) {
+      setServerError(err.message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const field = (id, label, key, extra = {}) => (
@@ -37,7 +48,9 @@ export default function RegisterForm({ onSubmit, go }) {
         {field('reg-password', 'Contraseña', 'password', { hint: 'Mínimo 8 caracteres.', props: { type: 'password', autoComplete: 'new-password' } })}
         {field('reg-confirm', 'Confirmar contraseña', 'confirm', { props: { type: 'password', autoComplete: 'new-password' } })}
         {serverError && <Alert severity="error" sx={{ mt: 1 }}>{serverError}</Alert>}
-        <Button type="submit" fullWidth size="large" variant="contained" sx={{ mt: 2 }}>Crear cuenta</Button>
+        <Button type="submit" fullWidth size="large" variant="contained" disabled={loading} aria-busy={loading} sx={{ mt: 2 }}>
+          {loading ? 'Creando cuenta…' : 'Crear cuenta'}
+        </Button>
       </Box>
 
       <Link component="button" type="button" variant="body2" sx={{ py: 1, mt: 1 }} onClick={() => go('login', 'user')}>
