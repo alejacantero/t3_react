@@ -33,14 +33,14 @@ const palettes = {
 
 const buildTheme = (mode) => {
   const p = palettes[mode];
-  const display = "'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif";
+  const display = "'Bricolage Grotesque Variable', 'Segoe UI', system-ui, sans-serif";
   return createTheme({
     palette: p,
     // Franja de poste de barbero, reutilizable con sx={{ backgroundImage: (t) => t.pole }}
     pole: `repeating-linear-gradient(-45deg, ${p.secondary.main} 0 12px, ${p.background.paper} 12px 24px, ${p.primary.main} 24px 36px, ${p.background.paper} 36px 48px)`,
     shape: { borderRadius: 12 },
     typography: {
-      fontFamily: "'Figtree', 'Segoe UI', system-ui, sans-serif",
+      fontFamily: "'Figtree Variable', 'Segoe UI', system-ui, sans-serif",
       h1: { fontFamily: display, fontWeight: 800, fontSize: 'clamp(2rem, 6vw, 3.4rem)', lineHeight: 1.1 },
       h2: { fontFamily: display, fontWeight: 700, fontSize: 'clamp(1.5rem, 4vw, 2rem)' },
       h3: { fontFamily: display, fontWeight: 700, fontSize: '1.15rem' },
@@ -85,7 +85,7 @@ export default function App() {
   // Al abrir la página, pregunta al servidor si ya hay una sesión activa (cookie)
   useEffect(() => {
     api('/auth/me', { method: 'GET' })
-      .then(({ user }) => setSession(toSession(user)))
+       .then(({ user }) => setSession(user ? toSession(user) : null))
       .catch(() => setSession(null));
   }, []);
 

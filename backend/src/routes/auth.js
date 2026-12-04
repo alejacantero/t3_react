@@ -1,9 +1,11 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
+import { env } from '../config/env.js';
 import { query } from '../db/pool.js';
-import { COOKIE_NAME, cookieOptions, requireAuth, setSessionCookie } from '../middleware/auth.js';
+import { COOKIE_NAME, cookieOptions, setSessionCookie } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
 
 const router = Router();
@@ -84,11 +86,24 @@ router.post('/logout', (req, res) => {
   res.json({ ok: true });
 });
 
-router.get('/me', requireAuth, async (req, res) => {
-  const { rows } = await query('SELECT id, username, email, role FROM users WHERE id = $1', [req.auth.id]);
+// Siempre responde 200: sin sesión devuelve { user: null } (así la consola del navegador no muestra un 401)
+router.get('/me', async (req, res) => {
+  res.set('Cache-Control', 'no-store');
+  const token = req.cookies?.[COOKIE_NAME];
+  if (!token) return res.json({ user: null });
+
+  let payload;
+  try {
+    payload = jwt.verify(token, env.JWT_SECRET, { algorithms: ['HS256'] });
+  } catch {
+    res.clearCookie(COOKIE_NAME, cookieOptions);
+    return res.json({ user: null });
+  }
+
+  const { rows } = await query('SELECT id, username, email, role FROM users WHERE id = $1', [payload.sub]);
   if (!rows[0]) {
     res.clearCookie(COOKIE_NAME, cookieOptions);
-    return res.status(401).json({ error: 'Tu sesión ya no es válida.' });
+    return res.json({ user: null });
   }
   res.json({ user: publicUser(rows[0]) });
 });

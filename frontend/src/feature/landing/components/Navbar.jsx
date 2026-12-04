@@ -100,7 +100,7 @@ export default function Navbar({ view, session, mode, onToggleTheme, go, onLogou
       </Toolbar>
       <Box aria-hidden="true" sx={{ height: 8, backgroundImage: (t) => t.pole }} />
 
-      <Drawer anchor="right" open={open} onClose={() => setOpen(false)} PaperProps={{ sx: { width: 300, maxWidth: '85vw' } }}>
+      <Drawer anchor="right" open={open} onClose={() => setOpen(false)} slotProps={{ paper: { sx: { width: 300, maxWidth: '85vw' } } }}>
         <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center', p: 1.5, pl: 2 }}>
           <Typography variant="h3" component="p">Menú</Typography>
           <IconButton aria-label="Cerrar menú" onClick={() => setOpen(false)}><CloseIcon /></IconButton>

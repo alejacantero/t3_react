@@ -13,8 +13,8 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
-      // El service worker nunca debe responder /api con el index.html
-      workbox: { navigateFallbackDenylist: [/^\/api\//] },
+      // El service worker nunca debe responder /api, robots.txt ni sitemap.xml con el index.html
+      workbox: { navigateFallbackDenylist: [/^\/api\//, /^\/robots\.txt$/, /^\/sitemap\.xml$/] },
       manifest: {
         name: 'Navaja Azul',
         short_name: 'Navaja Azul',
