@@ -30,6 +30,36 @@
 
 ---
 
+## 🧪 Guía de prueba para el profesor
+
+**Aplicación en línea:** https://t3-react-seven.vercel.app/
+
+> ⏳ **Antes de empezar:** el servidor (plan gratuito de Render) se duerme si pasa un rato sin uso. Abre primero https://t3-react-1.onrender.com/api/health y espera a que muestre `{"status":"ok"}` (puede tardar cerca de un minuto). Después entra a la aplicación.
+
+### Usuarios iniciales
+
+| Rol | Usuario | Correo | Contraseña |
+|---|---|---|---|
+| Administrador | `admin` | `admin@navajaazul.com` | `Admin2026*` |
+| Administrador | `gerente` | `gerente@navajaazul.com` | `Gerente2026*` |
+| Cliente | `juanperez` | `juan@correo.com` | `Juan2026*` |
+| Cliente | `luisgomez` | `luis@correo.com` | `Luis2026*` |
+| Cliente | `mateorios` | `mateo@correo.com` | `Mateo2026*` |
+
+> 💡 El inicio de sesión se hace con el **correo** y la contraseña (el "usuario" es el nombre que se muestra en la aplicación). Todas las contraseñas tienen mínimo 8 caracteres y en la base de datos se guardan **cifradas**, nunca en texto plano.
+
+### Qué probar
+
+1. **Panel administrativo:** en *Iniciar sesión* elige **Administrador** (el botón se pinta de rojo) y entra con `admin@navajaazul.com`. Debe abrirse el panel administrativo.
+2. **Panel de cliente:** cierra sesión, elige **Cliente** (botón azul) y entra con `juan@correo.com`. Debe abrirse el panel de cliente.
+3. **Roles separados:** con `juan@correo.com` elige **Administrador**. Debe rechazarlo con "Credenciales de administrador incorrectas."
+4. **Registro solo para clientes:** en *Crear cuenta* regístrate con un correo nuevo y una contraseña de 8 o más caracteres. No existe opción de crear administradores. Luego inicia sesión con esa cuenta.
+5. **Paneles protegidos:** sin sesión iniciada, pulsa *Entrar como cliente* o *Entrar como administrador* en la portada. No abre el panel: te lleva al inicio de sesión.
+6. **Validación:** prueba una contraseña de menos de 8 caracteres y verás el mensaje de error en el formulario.
+7. **Extras:** el botón de la luna activa el **modo oscuro**, y la página se adapta al celular (menú lateral).
+
+---
+
 ## ✨ Características
 
 - 🎨 **Tema claro y oscuro** (se recuerda la elección y respeta la preferencia del sistema).
@@ -294,15 +324,7 @@ node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"
 
 ## 👤 Usuarios de prueba
 
-Creados con `npm run db:seed`:
-
-| Rol | Correo | Contraseña |
-|---|---|---|
-| Administrador | `admin@navajaazul.com` | `Admin2026*` |
-| Administrador | `gerente@navajaazul.com` | `Gerente2026*` |
-| Cliente | `juan@correo.com` | `Juan2026*` |
-| Cliente | `luis@correo.com` | `Luis2026*` |
-| Cliente | `mateo@correo.com` | `Mateo2026*` |
+Los usuarios iniciales (tabla en la **[Guía de prueba](#-guía-de-prueba-para-el-profesor)**) se crean con `npm run db:seed`, definidos en `backend/src/db/seed.js`.
 
 > ⚠️ **Solo para pruebas y demostración.** Estas contraseñas son públicas porque están en el repositorio. Si la aplicación se usa de verdad, define `SEED_ADMIN_PASSWORD` y `SEED_USER_PASSWORD` y vuelve a ejecutar `npm run db:seed` para reemplazarlas.
 
